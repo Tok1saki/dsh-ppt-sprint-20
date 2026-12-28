@@ -16,8 +16,8 @@
 ## 验证状态（2026-12-28）
 
 - Linux（2026-12-28）：root `validate_skill.py --root . --standard-repo --portable` 通过；root 测试 4 项、`skills/ppt-sprint-20/tests` 工具测试 15 项全部通过，详见 `docs/verification.md`。
-- Windows：命令、路径与安装器按 Python 跨平台方式编写，但当前没有 Windows 原生实测；GitHub Actions 已配置 Windows 矩阵，首次远端 CI 运行前标为“未验证”。
-- GitHub Actions：尚未推送/触发，不能写成已通过。
+- Windows：2026-12-28 GitHub Actions `windows-latest` 原生执行校验与全部测试并通过（Python 3.10、3.12 两个矩阵任务）；本机 Linux 上未做 Windows 桌面手动验证。
+- GitHub Actions：2026-12-28 `validate`（run 52215829613，commit `55bf074`）在 Ubuntu/Windows × Python 3.10/3.12 四个矩阵任务全部通过；之后改动以最新运行结果为准。
 - Electron 实际渲染与真实 PowerPoint 打开：本轮未执行。
 
 ## 未验证项的处理

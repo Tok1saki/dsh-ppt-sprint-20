@@ -13,7 +13,8 @@
 | 技能工具测试 | `python -m unittest discover -s skills/ppt-sprint-20/tests -v` | 15 项全部通过 |
 | 隔离安装 / 重装 | `scripts/install.py --target-root <临时目录>`（由仓库测试覆盖） | 安装成功；重装生成带时间戳备份；暂存目录清理；不修改个人数据目录 |
 | 旧项目兼容 | 对工作区 `smoke-deck` 运行 `verify.py` | 通过；推断为 html 路径、默认 pptx 交付契约，未强制四件套 |
-| skill-forge 自身 | `python3 scripts/validate_skill.py --root . --standard-repo --portable --explicit-only`；`python3 -m unittest discover -s tests -q` | 通过；16 项测试通过 |
+| skill-forge 自身 | `python3 scripts/validate_skill.py --root . --standard-repo --portable`；`python3 -m unittest discover -s tests -q` | 通过；17 项测试通过 |
+| 远端 CI | GitHub Actions `validate`，run `52215829613`（commit `55bf074`） | 4 个矩阵任务全部通过：Ubuntu/Windows × Python 3.10/3.12 |
 
 ## 覆盖范围
 
@@ -27,8 +28,8 @@
 
 ## 未验证 / 边界
 
-- **Windows 原生执行未验证**：入口均为 Python 且 CI 已配置 Windows，但本机是 Linux，首次 Windows CI 触发前不能声称 Windows 实测通过。
-- **远端 GitHub Actions 未触发**：未 push、未创建公开仓库；`.github/workflows/validate.yml` 的 Linux/Windows × Python 3.10/3.12 组合目前只是配置，不是已验证结果。
+- **Windows 桌面手动验证未执行**：本机是 Linux；Windows 原生执行由 GitHub Actions 的 `windows-latest` 矩阵（Python 3.10/3.12）完成，自动校验与全部测试通过，但未在真实 Windows 桌面手动操作交互流程。
+- **远端 GitHub Actions**：2026-12-28 推送后已运行，4 个矩阵任务通过（run `52215829613`，commit `55bf074`）；之后改动以最新运行结果为准。
 - **真实 Electron / Node HTML 渲染未重新执行**：本环境无 Node/Electron；旧 `render_batch.js`、`qa_layout.js` 保持原样，相关测试使用合成夹具，不等同于真实渲染端到端。
 - **PowerPoint 人工打开未验证**：python-pptx 生成/检查不等同于在桌面 PowerPoint 中完整检查复杂动画、SmartArt、字体替换与打印效果。
 - **模板原生制作全链路未重跑**：`inspect_template.py` 使用 python-pptx 最小模板与默认模板测试；实际品牌模板仍需在真实任务中审计后制作。

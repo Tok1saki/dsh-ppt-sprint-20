@@ -113,7 +113,7 @@ python -m unittest discover -s skills/ppt-sprint-20/tests -v
 
 第一条检查标准仓库结构与 Linux/Windows 可移植性；第二条验证安装器、备份与仓库契约；第三条是技能工具测试，需要先安装 `requirements.txt`。
 
-CI 在 Ubuntu 与 Windows、Python 3.10 与 3.12 上运行同一组命令。**远端 CI 尚未推送触发；Windows 原生执行在首次 CI 前属于未验证**，详见 [docs/PLATFORMS.md](docs/PLATFORMS.md)。HTML 路径的 Electron 实际渲染与本轮 PowerPoint 打开未在本仓库自动化测试中验证。
+CI 在 Ubuntu 与 Windows、Python 3.10 与 3.12 上运行同一组命令。2026-12-28 已在 GitHub Actions 实跑，4 个矩阵任务全部通过（run 52215829613）；之后改动以最新 Actions 结果为准。HTML 路径的 Electron 实际渲染与本轮 PowerPoint 打开未在本仓库自动化测试中验证。详见 [docs/PLATFORMS.md](docs/PLATFORMS.md)。
 
 ## 历史与参考
 

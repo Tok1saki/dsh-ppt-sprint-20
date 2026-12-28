@@ -17,6 +17,11 @@
 - README 安装与验证改为 Python 入口，不再依赖 POSIX 符号链接或 Bash；保留 DSH 技能包说明。
 - 仓库根目录不再要求改写技能布局：技能位于 `skills/ppt-sprint-20`，标准仓库校验按技能包仓库处理。
 - 根 `package.json` 保持为技能包元数据，补充验证与测试脚本入口。
+- 校验器在 Windows 非 UTF-8 控制台输出中文时使用可替换字符，避免 `UnicodeEncodeError`；CI 工作流设置 `PYTHONUTF8=1`。
+
+### 验证
+
+- 2026-12-28 GitHub Actions `validate`（run 52215829613，commit `55bf074`）在 `ubuntu-latest` / `windows-latest` × Python 3.10 / 3.12 的 4 个矩阵任务全部通过。
 
 ### 技能本体（v2.0.0）
 
