@@ -1,0 +1,28 @@
+name: validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Validate bundle repository
+        run: python scripts/validate_skill.py --root . --standard-repo --portable
+      - name: Run repository tests
+        run: python -m unittest discover -s tests -v
+      - name: Run ppt-sprint-20 tool tests
+        run: python -m unittest discover -s skills/ppt-sprint-20/tests -v

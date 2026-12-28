@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local installed copies / backups
+.dsh/
+.skill-backups/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local deck projects and QA renders
+output/
+renders/
+.tmp-qa/
+*.log

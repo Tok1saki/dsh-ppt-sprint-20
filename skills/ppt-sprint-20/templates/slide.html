@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="title" content="页面标题">
+<meta name="viewport" content="width=1920, initial-scale=1">
+<link rel="stylesheet" href="base.css">
+<style>
+  /* 页内布局：保留 tokens，按内容自行调整。1920×1080 固定画布。 */
+  .kicker { margin-top: 136px; margin-left: 88px; }
+  h2 {
+    margin: 22px 0 0 88px; max-width: 900px;
+    font-family: var(--serif); font-size: 88px; line-height: 1.08;
+    font-weight: 800; letter-spacing: -.025em;
+  }
+  .lead {
+    margin: 34px 0 0 88px; max-width: 760px; font-size: 29px; line-height: 1.65;
+    color: var(--muted);
+  }
+  .stage {
+    position: absolute; left: 1030px; top: 170px; width: 802px; height: 740px;
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  }
+  .stage .label {
+    margin-top: 22px; font-family: var(--mono); font-size: 16px;
+    letter-spacing: .14em; color: var(--accent); text-transform: uppercase;
+  }
+  .stage .big {
+    margin-top: 70px; font-family: var(--serif); font-size: 196px;
+    line-height: .95; letter-spacing: -.04em;
+  }
+  .stage .big small { font-size: 76px; letter-spacing: -.02em; }
+  .stage .note { margin-top: 50px; font-size: 25px; line-height: 1.6; color: var(--muted); }
+  .cards { position: absolute; left: 88px; bottom: 144px; display: flex; gap: 38px; }
+  .card { width: 300px; border-top: 1px solid var(--line); padding-top: 16px; }
+  .card b { display: block; font-family: var(--serif); font-size: 30px; font-weight: 700; }
+  .card span { display: block; margin-top: 8px; font-size: 22px; line-height: 1.5; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="slide">
+  <div class="chrome">
+    <div class="left"><span class="sec">01 / SECTION</span><span>章节名</span></div>
+    <span class="right">作品名</span>
+  </div>
+  <div class="hairline"></div>
+
+  <div class="kicker">ONE IDEA, ONE PAGE</div>
+  <h2>一页，只讲<br>一个判断。</h2>
+  <p class="lead">正文是证据和机制，不是重复标题。把最重要的数字或对照放在右侧，让读者在 3 秒内拿到论点。</p>
+
+  <div class="stage">
+    <div class="label">KEY FIGURE / 关键数字</div>
+    <div class="big">00<small>%</small></div>
+    <div class="note">一句解释这个数字意味着什么；来源行写清作者、年份和单位。</div>
+  </div>
+
+  <div class="cards">
+    <div class="card"><b>是什么</b><span>先定义，再给数字。</span></div>
+    <div class="card"><b>为什么</b><span>把机制写成一句人话。</span></div>
+    <div class="card"><b>所以呢</b><span>给出可执行的动作。</span></div>
+  </div>
+
+  <div class="src"><b>来源</b> 作者 / 机构，标题，年份。图表自行绘制时注明“示意图”。</div>
+  <div class="moonmark"></div>
+</div>
+</body>
+</html>

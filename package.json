@@ -1,0 +1,34 @@
+{
+  "name": "dsh-ppt-sprint-20",
+  "version": "2.0.0",
+  "description": "PPT Create（技能名沿用 ppt-sprint-20）：质量优先、时间自适应的 DSH PPT 制作/重构技能包，支持套模板原生可编辑与 HTML 渲染路径",
+  "license": "MIT",
+  "author": "DSH PPT Sprint",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "agent-skill",
+    "pptx",
+    "presentation"
+  ],
+  "engines": {
+    "python": ">=3.10"
+  },
+  "scripts": {
+    "validate": "python scripts/validate_skill.py --root . --standard-repo --portable",
+    "test": "python -m unittest discover -s tests -v && python -m unittest discover -s skills/ppt-sprint-20/tests -v",
+    "test:repo": "python -m unittest discover -s tests -v",
+    "test:skill": "python -m unittest discover -s skills/ppt-sprint-20/tests -v"
+  },
+  "files": [
+    "skills",
+    "scripts",
+    "docs",
+    "tests",
+    ".github",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "requirements.txt"
+  ]
+}

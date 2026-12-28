@@ -1,0 +1,5 @@
+# Runtime dependencies for the ppt-sprint-20 tool scripts and tests.
+# Pinned so Linux/Windows CI and local installs resolve reproducibly.
+python-pptx==1.0.2
+pypdf==6.21.4
+Pillow==12.3.0
