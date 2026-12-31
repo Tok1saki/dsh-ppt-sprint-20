@@ -59,6 +59,7 @@ def main() -> int:
                         help="可选目标页数；不指定则不设定页数上限")
     parser.add_argument("--template", default="", help="可选：复制一份 .pptx/.potx 模板到项目")
     parser.add_argument("--accent", default="#E8A33D", help="HTML 路径的强调色初值")
+    parser.add_argument("--banned-terms", default="", help="可选：禁用词/禁用版本号，逗号分隔；写入 meta.banned_terms")
     parser.add_argument("--force", action="store_true", help="目录非空时也继续（不删除已有文件）")
     args = parser.parse_args()
 
@@ -76,7 +77,7 @@ def main() -> int:
         raise SystemExit(f"模板不存在：{template_path}")
 
     project.mkdir(parents=True, exist_ok=True)
-    common_dirs = ["assets/img", "assets/sized", "renders"]
+    common_dirs = ["assets/img", "assets/sized", "renders", "qa"]
     track_dirs = ["slides", "final-shots", "templates", ".tmp-pdf", ".tmp-qa"] if args.track == "html" else []
     for name in common_dirs + track_dirs:
         (project / name).mkdir(parents=True, exist_ok=True)
@@ -141,14 +142,50 @@ def main() -> int:
         template_text("design-record.md", "# 设计与方向记录\n\n请填写视觉 tokens 与方向选择。\n", **fields),
         encoding="utf-8",
     )
+    (project / "qa" / "review.md").write_text(
+        template_text(
+            "qa-review.md",
+            "# QA 复核｜{{TITLE}}\n\n- 结论：PENDING\n- 独立评审：否\n- 交付件 SHA256：待生成\n",
+            **fields,
+        ),
+        encoding="utf-8",
+    )
 
+    banned_terms = [item.strip() for item in args.banned_terms.split(",") if item.strip()]
     meta = {
+        "workflow_version": "2.2",
         "title": args.title,
         "subtitle": args.subtitle,
         "slug": args.slug,
         "track": args.track,
         "deliverables": deliverables,
         "target_pages": args.pages,
+        "page_budget": {
+            "target": args.pages,
+            "source": "user" if args.pages is not None else "unset",
+            "overage_approved": False,
+            "overage_reason": "",
+        },
+        "banned_terms": banned_terms,
+        "typography": {
+            "body_pt": 16,
+            "emphasis_pt": 18,
+            "source": "baseline",
+            "override_reason": "",
+        },
+        "media_policy": {
+            "required": None,
+            "fallback_approved": False,
+            "fallback_reason": "",
+            "items": [],
+        },
+        "subagent_plan": {
+            "needed": None,
+            "reason": "",
+            "agents": [],
+            "independent_review": False,
+            "independent_review_reason": "",
+        },
         "template": copied_template,
         "created_at": now.isoformat(timespec="seconds"),
     }
@@ -177,6 +214,7 @@ def main() -> int:
         print("  3) 套模板时先运行 inspect_template.py；完成后渲染抽检。")
     else:
         print("  3) 在 slides/ 写页面；渲染后运行 qa_layout.js。")
+    print("  3b) 填写 brief / design-record；决定 media_policy 与 subagent_plan；初版后完成 qa/review.md 并写入交付件 SHA256。")
     print(f"  4) 交付前运行：python {SKILL / 'scripts' / 'verify.py'} --project {project}")
     return 0
 

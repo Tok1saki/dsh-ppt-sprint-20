@@ -1,6 +1,22 @@
 # 子 agent 协作与启动前告知
 
-子 agent 是可选的效率工具，不是质量本身。没有独立且边界清晰的任务时，不要为了“显得并行”盲目启动。
+子 agent 不是“可选装饰”，也不是为了显得并行。它承担三类**主 agent 无法同时独立完成**的工作：跨来源证据核对、独立设计/媒体审计、只读评审。没有独立且边界清晰的任务时不要硬拆；但触发门槛时必须安排，并在 `slides.json.subagent_plan` 记录。
+
+## 0. 触发门槛（新稿与改版都算）
+
+满足任一条件，至少启动 **1 个独立子 agent**，并至少完成 **1 次独立评审**（可由同一人先审证据、再在初版后审版式）：
+
+- 新做一份 ≥8 页的稿；
+- 改版涉及字号体系、页数变化、换风格/模板、增删 >20% 页面；
+- 加视频/音频/动画/交互/字体等媒体；
+- 跨多份报告/日志/数据表核对关键数字或结论；
+- 关键结论、样本口径或对外表述改变。
+
+其中「新稿 ≥8 页」「`meta.revision` 改版」「`media_policy.required=true`」是 `verify.py` 的硬门槛：`needed=false` 会直接失败。其余条件由主 agent 按本轮实际判断并在 `reason` 说明；只要触发，也应启动独立评审。
+
+小改（错别字、单页微调）可不启动子 agent；但必须在 `subagent_plan` 写 `needed=false` 与非空理由，不得默认省略。
+
+独立评审必须是**另一个人/子 agent**，不能用主 agent 自审冒充；评审结论要写进 `qa/review.md`，并填写“独立评审人”。`needed=true` 时 `independent_review` 必须为 `true`；如果并发/工具不可用导致无法启动，应停下、把“未独立评审”作为阻塞限制告知用户，不能自行降级或用 `independent_review_reason` 绕过硬门槛。
 
 ## 1. 启动前先告知
 
@@ -24,6 +40,25 @@
 | 独立页面的版式或图表草案 | 需要反复协商的核心页 / 封面 / 结论 |
 | 独立模块的只读评审（流程、版式、风险） | 未经确认的外部上传、真实渲染环境的破坏性操作 |
 | 明确的文件修改（必须给定 write scope） | 依赖其他 agent 中间产物再改同一文件 |
+
+## 2.5 记录：`subagent_plan`（写入 `slides.json.meta`）
+
+```json
+"subagent_plan": {
+  "needed": true,
+  "reason": "新稿 17 页 + 关键数据来自 3 份材料",
+  "agents": [
+    {"name": "evidence-checker", "role": "核对数字/口径", "scope": "research/", "independent": true},
+    {"name": "deck-reviewer", "role": "只读评审版式与叙事", "scope": "只读", "independent": true}
+  ],
+  "independent_review": true,
+  "independent_review_reason": ""
+}
+```
+
+- `needed` 必须明确 true/false；`reason` 非空；`needed=true` 时 `agents` 非空、写清角色/写入范围，且 `independent_review=true`；`qa/review.md` 的“独立评审人”不能是主 agent。
+- 改版也重新判断，不能沿用上轮“用过”的记录；至少更新“本轮用了谁、审了什么、采纳/未采纳”。
+- 同一子 agent 可以兼任证据核对与终审，但必须在 `agents` / `qa/review.md` 写清；不能由主 agent 自己填“独立评审：是”。
 
 ## 3. 子 agent 合同（写进 prompt）
 
@@ -51,4 +86,4 @@
 - 数据类改动（数字、单位、口径）必须比对原始来源；视觉类改动必须重新渲染看真实页。
 - 子 agent 的“已完成”不等于验收通过：仍要跑 `verify.py`、看渲染图、检查用户约束。
 - 合并完成后，补充写给用户的一句话总结：哪些采用了、哪些未采用、为什么。
-
+- 本轮子 agent 的实际产出、评审发现与采纳情况，写入 `qa/review.md`；与 `subagent_plan` 不一致时以实际为准并修正记录。

@@ -6,6 +6,10 @@
 
 ## v2 能力要点
 
+- **v2.2：审美与字号基线**：`design-baseline.md` 统一单焦点、三秒读、留白、节奏、反模式；**正文默认 16pt，18pt 只作结论/关键判断/关键数字的强调**，不把整页铺成 18；模板/用户指定时记录覆盖。
+- **v2.2：改版重走流程**：改字号、换风格、增删页、加视频、改关键数据都按 `revision-loop.md` 重读 skill、写 `revision.md`、重核证据、重渲染、重验收；不做静默补丁。
+- **v2.2：媒体能力先探测**：视频/音频/交互/字体在 Brief 列清单；海报帧不能冒充视频；占位/静态替代需用户同意并写 `media_policy`，HTML 图版路径不能嵌入视频。
+- **v2.2：验收硬门禁**：`verify.py` 校验禁用词、页数预算、媒体对象、子 agent 记录、QA 签核（含交付件 SHA256）；`audit_deck.py` 审计媒体/字号/占位符。旧项目按旧契约兼容。
 - **目标先确认**：开工前复述目标、受众、核心问题与交付格式；用户已授权时直接继续并记录假设，不反复卡在确认。
 - **只交用户要的**：默认只交付 `.pptx`；PDF、HTML、README 只有用户明确要求时才算交付物。
 - **两条路径**：`native` 沿用用户模板的母版、版式、字体与占位符，交付可编辑 PPTX；`html` 从零设计，HTML 渲染为 PDF/截图后生成图版 PPTX（每页高清图 + 备注，不逐项可编辑）。
@@ -14,7 +18,7 @@
 - **模板与质量**：`inspect_template.py` 解析 PPTX 尺寸、版式、占位符、字体与主题色；复杂动画、SmartArt 等仍需在 PowerPoint 中复核。
 - **触发方式**：保留自动触发词（`disable-model-invocation: false`）。需要仅显式调用时，修改 `skills/ppt-sprint-20/SKILL.md` 中该字段为 `true` 后重新安装。
 
-完整说明见 [技能 README](skills/ppt-sprint-20/README.md)；设计依据见 [docs/refactor-v2-spec.md](docs/refactor-v2-spec.md)；验证记录见 [docs/verification.md](docs/verification.md)；平台边界见 [docs/PLATFORMS.md](docs/PLATFORMS.md)。
+完整说明见 [技能 README](skills/ppt-sprint-20/README.md)；设计依据见 [docs/refactor-v2-spec.md](docs/refactor-v2-spec.md)；本次五个失效模式的案例复盘见 [docs/case-study-20261231.md](docs/case-study-20261231.md)；验证记录见 [docs/verification.md](docs/verification.md)；平台边界见 [docs/PLATFORMS.md](docs/PLATFORMS.md)。
 
 ## 环境要求
 
@@ -56,6 +60,7 @@ dsh-ppt-sprint-20/
 │   ├── CONTRIBUTING.md
 │   ├── PLATFORMS.md
 │   ├── refactor-v2-spec.md
+│   ├── case-study-20261231.md
 │   └── verification.md
 ├── .github/
 │   ├── PULL_REQUEST_TEMPLATE.md
@@ -66,9 +71,9 @@ dsh-ppt-sprint-20/
 ├── tests/test_repo.py
 └── skills/ppt-sprint-20/
     ├── SKILL.md / README.md / LICENSE / CHANGELOG.md
-    ├── references/   工作流、模板原生路径、子 agent、设计、QA 与失败边界
-    ├── scripts/      scaffold / plan / verify / inspect_template 与 HTML 渲染导出工具
-    ├── templates/    项目文件模板与 HTML/CSS starter
+    ├── references/   工作流、审美基线、改版、媒体、证据、子 agent、模板原生路径与 QA
+    ├── scripts/      scaffold / plan / verify / audit_deck / inspect_template 与 HTML 渲染导出工具
+    ├── templates/    项目文件模板（brief、qa/review、revision、HTML/CSS starter）
     └── tests/        离线工具测试
 ```
 
