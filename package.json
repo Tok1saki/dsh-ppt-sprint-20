@@ -1,6 +1,6 @@
 {
   "name": "dsh-ppt-sprint-20",
-  "version": "2.0.0",
+  "version": "2.2.0",
   "description": "PPT Create（技能名沿用 ppt-sprint-20）：质量优先、时间自适应的 DSH PPT 制作/重构技能包，支持套模板原生可编辑与 HTML 渲染路径",
   "license": "MIT",
   "author": "DSH PPT Sprint",

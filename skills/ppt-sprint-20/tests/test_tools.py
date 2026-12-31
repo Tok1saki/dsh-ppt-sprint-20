@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import subprocess
 import sys
@@ -13,7 +14,7 @@ from pathlib import Path
 
 from pypdf import PdfWriter
 from pptx import Presentation
-from pptx.util import Inches
+from pptx.util import Inches, Pt
 
 SKILL = Path(__file__).resolve().parent.parent
 SCRIPTS = SKILL / "scripts"
@@ -44,6 +45,23 @@ def make_pptx(path: Path, pages: int = 1) -> None:
     prs.save(path)
 
 
+def make_text_pptx(path: Path, pages: int = 1, text: str | None = None, movie: bool = False) -> None:
+    prs = Presentation()
+    blank = prs.slide_layouts[6]
+    for index in range(pages):
+        slide = prs.slides.add_slide(blank)
+        box = slide.shapes.add_textbox(Inches(1), Inches(1), Inches(6), Inches(1))
+        box.text_frame.text = text if text is not None else f"Test slide {index + 1}"
+        for run in box.text_frame.paragraphs[0].runs:
+            run.font.size = Pt(16)
+        if movie and index == 0:
+            video = path.parent / "tiny.mp4"
+            video.write_bytes(b"\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom")
+            slide.shapes.add_movie(str(video), Inches(1), Inches(3), Inches(2), Inches(1), mime_type="video/mp4")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    prs.save(path)
+
+
 def make_pdf(path: Path, pages: int = 1) -> None:
     writer = PdfWriter()
     for _ in range(pages):
@@ -63,9 +81,61 @@ def add_process_notes(project: Path) -> None:
     (project / "brief.md").write_text("# Brief\n\n受众：测试。目标：验证流程。交付：pptx。\n", encoding="utf-8")
     (project / "outline.md").write_text("# Outline\n\n1. 结论先行。\n2. 证据与边界。\n", encoding="utf-8")
     (project / "sources.md").write_text(
-        "# 来源\n\n所有数字来自合成测试数据；图片为本地自造占位。授权：测试用。\n", encoding="utf-8"
+        "# 来源\n\n所有数字来自合成测试数据；图片为本地自造占位。授权：测试用；"
+        "本文件仅用于离线自动化验证，不代表真实交付依据。"
+        "数据来源、统计口径、样本数量与未验证项均应在真实项目中逐条登记，便于复核。\n",
+        encoding="utf-8",
     )
     (project / "README.md").write_text("# Internal working README\n\nNot a requested deliverable.\n", encoding="utf-8")
+
+
+def write_qa(project: Path, slug: str = "deck", *, conclusion: str = "PASS",
+             independent: str = "是", reviewer: str = "测试复核", include_hash: bool = True) -> None:
+    (project / "qa").mkdir(parents=True, exist_ok=True)
+    pptx = project / f"{slug}.pptx"
+    actual = hashlib.sha256(pptx.read_bytes()).hexdigest() if pptx.is_file() else "0" * 64
+    rows = [
+        "# QA 复核",
+        "",
+        f"- 结论：{conclusion}",
+        f"- 独立评审：{independent}",
+        "- 独立评审人：" + ("reviewer" if independent == "是" else "不适用"),
+        "- 复核人：" + reviewer,
+        f"- 交付件：{slug}.pptx",
+    ]
+    if include_hash:
+        rows.append(f"- SHA256：{actual}")
+    (project / "qa" / "review.md").write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+
+def make_v22_project(project: Path, pages: int = 2, text: str | None = None,
+                     movie: bool = False, *, banned: list[str] | None = None,
+                     media_policy: dict | None = None,
+                     subagent_plan: dict | None = None,
+                     page_budget: dict | None = None,
+                     qa_kwargs: dict | None = None) -> None:
+    project.mkdir(parents=True, exist_ok=True)
+    make_text_pptx(project / "deck.pptx", pages, text=text, movie=movie)
+    add_process_notes(project)
+    meta = {
+        "workflow_version": "2.2",
+        "page_budget": page_budget if page_budget is not None else {
+            "target": pages, "source": "user", "overage_approved": False, "overage_reason": ""
+        },
+        "banned_terms": banned or [],
+        "media_policy": media_policy if media_policy is not None else {
+            "required": False, "fallback_approved": False, "fallback_reason": "", "items": []
+        },
+        "subagent_plan": subagent_plan if subagent_plan is not None else {
+            "needed": True,
+            "reason": "测试需要独立评审",
+            "agents": [{"name": "reviewer", "role": "独立评审", "scope": "只读", "independent": True}],
+            "independent_review": True,
+            "independent_review_reason": "",
+        },
+    }
+    write_meta(project, **meta)
+    write_qa(project, **(qa_kwargs or {}))
 
 
 def make_html_project(project: Path, pages: int = 2, pptx_pages: int | None = None) -> None:
@@ -105,7 +175,8 @@ class ScaffoldTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             for name in ("brief.md", "outline.md", "README.md", "sources.md", "design-record.md",
-                         "slides.json", "notes.json", "template.pptx", "assets/manifest.json"):
+                         "slides.json", "notes.json", "template.pptx", "assets/manifest.json",
+                         "qa/review.md"):
                 self.assertTrue((project / name).is_file(), name)
             self.assertFalse((project / "slides").exists())
             self.assertFalse((project / "final-shots").exists())
@@ -114,6 +185,11 @@ class ScaffoldTests(unittest.TestCase):
             self.assertEqual(meta["track"], "native")
             self.assertEqual(meta["deliverables"], ["pptx", "readme"])
             self.assertEqual(meta["target_pages"], 6)
+            self.assertEqual(meta["workflow_version"], "2.2")
+            self.assertEqual(meta["page_budget"]["target"], 6)
+            self.assertEqual(meta["page_budget"]["source"], "user")
+            self.assertIsNone(meta["media_policy"]["required"])
+            self.assertIsNone(meta["subagent_plan"]["needed"])
             self.assertEqual(meta["template"], "template.pptx")
             self.assertIn("测试报告", (project / "brief.md").read_text(encoding="utf-8"))
 
@@ -327,6 +403,281 @@ class VerifyTests(unittest.TestCase):
         result = run("verify.py", "--project", smoke)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("RESULT: PASS", result.stdout)
+
+
+class V22ContractTests(unittest.TestCase):
+    def test_v22_html_track_checks_pptx_terms_and_rejects_embedded(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            project = Path(td) / "terms"
+            make_html_project(project, pages=2)
+            make_text_pptx(project / "deck.pptx", 2, text="HTML 导出里残留 V1")
+            write_meta(
+                project,
+                track="html", deliverables=["pptx"], workflow_version="2.2",
+                page_budget={"target": 2, "source": "user", "overage_approved": False, "overage_reason": ""},
+                banned_terms=["V1"],
+                media_policy={"required": False, "fallback_approved": False, "fallback_reason": "", "items": []},
+                subagent_plan={
+                    "needed": True, "reason": "测试",
+                    "agents": [{"name": "r", "role": "独立评审", "independent": True}],
+                    "independent_review": True, "independent_review_reason": "",
+                },
+            )
+            write_qa(project)
+            terms = run("verify.py", "--project", project)
+            self.assertNotEqual(terms.returncode, 0)
+            self.assertIn("禁用词为零", terms.stdout)
+            self.assertIn("V1", terms.stdout)
+
+            project2 = Path(td) / "embedded"
+            make_html_project(project2, pages=2)
+            write_meta(
+                project2,
+                track="html", deliverables=["pptx"], workflow_version="2.2",
+                page_budget={"target": 2, "source": "user", "overage_approved": False, "overage_reason": ""},
+                banned_terms=[],
+                media_policy={"required": True, "fallback_approved": False, "fallback_reason": "",
+                              "items": [{"kind": "video", "source": "v.mp4", "slides": [1],
+                                         "status": "embedded"}]},
+                subagent_plan={
+                    "needed": True, "reason": "测试",
+                    "agents": [{"name": "r", "role": "独立评审", "independent": True}],
+                    "independent_review": True, "independent_review_reason": "",
+                },
+            )
+            write_qa(project2)
+            embedded = run("verify.py", "--project", project2)
+            self.assertNotEqual(embedded.returncode, 0)
+            self.assertIn("HTML 图版路径不能嵌入", embedded.stdout)
+
+    def test_v22_complete_project_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            project = Path(td)
+            make_v22_project(project)
+            result = run("verify.py", "--project", project)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("RESULT: PASS", result.stdout)
+            self.assertIn("未配置禁用词", result.stdout)
+            self.assertIn("QA 签核 SHA256 与主交付件一致", result.stdout)
+
+    def test_v22_banned_terms_fail_on_slide_and_notes(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            project = Path(td)
+            make_v22_project(project, text="Test slide V1 不该出现")
+            write_meta(
+                project,
+                workflow_version="2.2",
+                page_budget={"target": 2, "source": "user", "overage_approved": False, "overage_reason": ""},
+                banned_terms=["V1"],
+                media_policy={"required": False, "fallback_approved": False, "fallback_reason": "", "items": []},
+                subagent_plan={
+                    "needed": True, "reason": "测试",
+                    "agents": [{"name": "r", "role": "独立评审", "independent": True}],
+                    "independent_review": True, "independent_review_reason": "",
+                },
+            )
+            write_qa(project)
+            result = run("verify.py", "--project", project)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("禁用词为零", result.stdout)
+            self.assertIn("V1", result.stdout)
+
+    def test_v22_page_budget_overage_fails_when_user_given(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            project = Path(td)
+            make_v22_project(
+                project, pages=5,
+                page_budget={"target": 4, "source": "user", "overage_approved": False, "overage_reason": ""},
+            )
+            result = run("verify.py", "--project", project)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("页数预算：5 页 > 目标 4 页", result.stdout)
+
+    def test_v22_missing_subagent_review_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            project = Path(td)
+            make_v22_project(
+                project,
+                subagent_plan={"needed": True, "reason": "测试", "agents": [],
+                               "independent_review": False, "independent_review_reason": ""},
+            )
+            result = run("verify.py", "--project", project)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("needed=true 但 agents 为空", result.stdout)
+
+    def test_v22_media_policy_rejects_fake_embedded_and_unapproved_poster(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            project = Path(td)
+            make_v22_project(
+                project,
+                media_policy={"required": True, "fallback_approved": False, "fallback_reason": "",
+                              "items": [{"kind": "video", "source": "v.mp4", "slides": [1],
+                                         "status": "embedded"}]},
+            )
+            result = run("verify.py", "--project", project)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("未发现视频/音频对象", result.stdout)
+
+            project2 = project / "poster"
+            make_v22_project(
+                project2,
+                media_policy={"required": True, "fallback_approved": False, "fallback_reason": "",
+                              "items": [{"kind": "video", "source": "v.mp4", "slides": [1],
+                                         "status": "poster_only"}]},
+            )
+            poster = run("verify.py", "--project", project2)
+            self.assertNotEqual(poster.returncode, 0)
+            self.assertIn("poster_only", poster.stdout)
+
+    def test_v22_embedded_movie_passes_and_hash_tamper_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            project = Path(td)
+            make_v22_project(
+                project, movie=True,
+                media_policy={"required": True, "fallback_approved": False, "fallback_reason": "",
+                              "items": [{"kind": "video", "source": "tiny.mp4", "slides": [1],
+                                         "status": "embedded"}]},
+            )
+            ok = run("verify.py", "--project", project)
+            self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
+            self.assertIn("找到 1 个媒体对象", ok.stdout)
+
+            make_text_pptx(project / "deck.pptx", 2, text="Test slide changed")
+            bad = run("verify.py", "--project", project)
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn("QA 签核 SHA256 与主交付件一致", bad.stdout)
+
+    def test_v22_version_gate_requires_explicit_legacy(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            project = Path(td)
+            make_v22_project(project)
+            meta_path = project / "slides.json"
+            data = json.loads(meta_path.read_text(encoding="utf-8"))
+            data["meta"]["workflow_version"] = "2.1"
+            meta_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            strict = run("verify.py", "--project", project)
+            self.assertNotEqual(strict.returncode, 0)
+            self.assertIn("低于 2.2", strict.stdout)
+            legacy = run("verify.py", "--project", project, "--legacy")
+            self.assertEqual(legacy.returncode, 0, legacy.stdout + legacy.stderr)
+            self.assertIn("--legacy", legacy.stdout)
+
+    def test_v22_subagent_threshold_and_independent_required(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            project = Path(td) / "eight"
+            make_v22_project(
+                project, pages=8,
+                subagent_plan={"needed": False, "reason": "只有 8 页不用评审", "agents": [],
+                               "independent_review": False, "independent_review_reason": ""},
+            )
+            result = run("verify.py", "--project", project)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("needed 不能为 false", result.stdout)
+
+            project2 = Path(td) / "skip-review"
+            make_v22_project(
+                project2,
+                subagent_plan={
+                    "needed": True, "reason": "测试",
+                    "agents": [{"name": "r", "role": "独立评审", "independent": True}],
+                    "independent_review": False, "independent_review_reason": "没空评审",
+                },
+            )
+            skip = run("verify.py", "--project", project2)
+            self.assertNotEqual(skip.returncode, 0)
+            self.assertIn("independent_review=false", skip.stdout)
+
+    def test_v22_media_static_rejected_and_labels_must_appear(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            project = Path(td) / "static"
+            make_v22_project(
+                project,
+                media_policy={"required": True, "fallback_approved": False, "fallback_reason": "",
+                              "items": [{"kind": "video", "source": "v.mp4", "slides": [1],
+                                         "status": "static"}]},
+            )
+            static = run("verify.py", "--project", project)
+            self.assertNotEqual(static.returncode, 0)
+            self.assertIn("必需媒体不能以 static 结项", static.stdout)
+
+            project2 = Path(td) / "label"
+            make_v22_project(
+                project2, text="第 1 页没有标注",
+                media_policy={"required": True, "fallback_approved": True, "fallback_reason": "用户同意",
+                              "items": [{"kind": "video", "source": "v.mp4", "slides": [1],
+                                         "status": "placeholder", "label": "待插入视频"}]},
+            )
+            missing = run("verify.py", "--project", project2)
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertIn("未出现标注「待插入视频」", missing.stdout)
+
+            unapproved = Path(td) / "unapproved"
+            make_v22_project(
+                unapproved, text="第 1 页 待插入视频",
+                media_policy={"required": True, "fallback_approved": False, "fallback_reason": "",
+                              "items": [{"kind": "video", "source": "v.mp4", "slides": [1],
+                                         "status": "placeholder", "label": "待插入视频"}]},
+            )
+            denied = run("verify.py", "--project", unapproved)
+            self.assertNotEqual(denied.returncode, 0)
+            self.assertIn("未获用户同意", denied.stdout)
+
+            make_v22_project(
+                project2, text="第 1 页 待插入视频",
+                media_policy={"required": True, "fallback_approved": True, "fallback_reason": "用户同意",
+                              "items": [{"kind": "video", "source": "v.mp4", "slides": [1],
+                                         "status": "placeholder", "label": "待插入视频"}]},
+            )
+            ok = run("verify.py", "--project", project2)
+            self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
+            self.assertIn("placeholder 标注已出现在", ok.stdout)
+
+    def test_v22_typography_override_needs_reason(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            project = Path(td)
+            make_v22_project(project)
+            meta_path = project / "slides.json"
+            data = json.loads(meta_path.read_text(encoding="utf-8"))
+            data["meta"]["typography"] = {
+                "body_pt": 18, "emphasis_pt": 22,
+                "source": "template", "override_reason": "",
+            }
+            meta_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            bad = run("verify.py", "--project", project)
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn("override_reason 为空", bad.stdout)
+
+            data["meta"]["typography"]["override_reason"] = "模板强制大字号"
+            meta_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            ok = run("verify.py", "--project", project)
+            self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
+            self.assertIn("字号基线：正文 18pt / 强调 22pt", ok.stdout)
+
+    def test_v22_qa_independent_reviewer_must_be_named(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            project = Path(td)
+            make_v22_project(project)
+            qa_path = project / "qa" / "review.md"
+            qa_text = qa_path.read_text(encoding="utf-8")
+            qa_path.write_text(
+                "\n".join(line for line in qa_text.splitlines() if not line.startswith("- 独立评审人：")) + "\n",
+                encoding="utf-8",
+            )
+            bad = run("verify.py", "--project", project)
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn("缺“独立评审人”", bad.stdout)
+
+    def test_audit_deck_reports_media_terms_and_font_sizes(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            project = Path(td)
+            make_v22_project(project, text="V1 media check", movie=True, banned=["V1"])
+            result = run("audit_deck.py", "--project", project, "--json")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            report = json.loads(result.stdout)
+            self.assertEqual(report["slides"], 2)
+            self.assertGreaterEqual(report["media"], 1)
+            self.assertTrue(any("V1" in hit for hit in report["banned_hits"]))
+            self.assertTrue(report["font_histogram"])
 
 
 if __name__ == "__main__":
